@@ -72,14 +72,15 @@ if [ "$mode" = ci ]; then
   step "starting the release workflow for $version"
   gh workflow run release.yml --ref main
   run=""
-  for _ in $(seq 30); do
+  # Every session on this account shares one GitHub API limit: ask at most every 30 s.
+  for _ in $(seq 3); do
     run=$(last_run)
     [ -n "$run" ] && [ "$run" != "$previous" ] && break
     run=""
-    sleep 2
+    sleep 30
   done
   [ -n "$run" ] || die "the release workflow did not start within a minute — see gh run list --workflow release.yml"
-  gh run watch "$run" --exit-status
+  gh run watch "$run" --interval 60 --exit-status
   git fetch --quiet --tags origin
   prove
   printf '\n✓ %s published, tagged and released: https://www.npmjs.com/package/@leemour/brazecli\n' "$version"
